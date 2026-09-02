@@ -1,0 +1,17 @@
+<view class="tabbar">
+  <view class="tab-item"
+        wx:for="{{items}}" wx:key="url"
+        bindtap="switchTab"
+        bindtouchstart="onPress"
+        bindtouchend="onRelease"
+        bindtouchcancel="onRelease"
+        data-index="{{index}}">
+    <view class="icon-wrap {{selected === index ? 'active' : ''}} {{pressed === index ? 'pressed' : ''}}">
+      <image class="tab-icon"
+             src="{{selected === index ? item.iconActive : item.iconNormal}}"
+             mode="aspectFit"/>
+    </view>
+    <view class="tab-text" wx:if="{{selected === index}}">{{item.text}}</view>
+    <view class="tab-text-spacer" wx:else></view>
+  </view>
+</view>

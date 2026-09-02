@@ -1,0 +1,167 @@
+<view wx:if="{{enriched}}" class="detail-overlay" bindtap="onClose" catchtouchmove="stopTap">
+  <view class="detail-sheet" catchtap="stopTap"
+        style="transform: translateY({{sheetOffset}}px); transition: {{sheetTransition}};">
+    <!-- Drag handle 区域：摁住下滑 / 左滑关闭 -->
+    <view class="detail-handle"
+          bindtouchstart="onSheetTouchStart"
+          bindtouchmove="onSheetTouchMove"
+          bindtouchend="onSheetTouchEnd">
+      <view class="detail-handle-bar"></view>
+    </view>
+
+    <scroll-view class="detail-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+      <!-- Hero cover -->
+      <view class="detail-hero">
+        <view class="cover-block big" style="background:{{enriched.tone.bg}}">
+          <view class="cover-pattern"
+                style="background-image:repeating-linear-gradient(135deg, {{enriched.tone.ink}} 0 1px, transparent 1px 14px)"></view>
+          <view class="cover-watermark big" style="color:{{enriched.tone.ink}}">{{enriched.place}}</view>
+          <view class="cover-meta">
+            <view class="cover-country-line" style="color:{{enriched.tone.ink}};opacity:.7">
+              <image class="cover-pin" src="{{enriched.pinIconURI}}" mode="aspectFit"/>
+              <text class="cover-country">{{enriched.countryUp}}</text>
+            </view>
+            <text wx:if="{{enriched.subRegion}}" class="cover-subregion"
+                  style="color:{{enriched.tone.ink}};opacity:.55">{{enriched.subRegion}}</text>
+            <text wx:if="{{enriched.duration}}" class="cover-duration"
+                  style="color:{{enriched.tone.ink}};opacity:.85">{{enriched.duration}}</text>
+          </view>
+          <view class="cover-place big" style="color:{{enriched.tone.ink}}">{{enriched.place}}</view>
+        </view>
+        <view class="detail-close" style="color:{{enriched.tone.ink}}" catchtap="onClose">×</view>
+      </view>
+
+      <!-- Title -->
+      <view class="detail-title-row">
+        <text class="h1">{{enriched.title}}</text>
+      </view>
+
+      <!-- Quick facts (3 列，发布人可点击编辑) -->
+      <view class="detail-facts">
+        <view class="fact-cell {{enriched.canDelete ? 'editable' : ''}}"
+              wx:for="{{enriched.facts}}" wx:key="key"
+              bindtap="onEditFact" data-k="{{item.key}}">
+          <view class="kicker fact-label">{{item.label}}</view>
+          <view class="fact-value">{{item.value}}</view>
+        </view>
+      </view>
+
+      <!-- Description（仅未出发显示） -->
+      <view wx:if="{{!enriched.isPast && enriched.desc}}" class="detail-desc">{{enriched.desc}}</view>
+
+      <!-- ===== 过往行程：同行人前置 + 旅行日记 ===== -->
+      <block wx:if="{{enriched.isPast}}">
+        <!-- Participants (重点) -->
+        <view wx:if="{{enriched.pp.length}}" class="detail-participants">
+          <view class="kicker participants-kicker">{{enriched.ppLabel}}</view>
+          <view class="participants-list">
+            <view class="participant" wx:for="{{enriched.pp}}" wx:key="name">
+              <image class="participant-avatar" src="{{item.avatar}}" mode="aspectFill"/>
+              <text class="participant-name">{{item.name}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Diary (主要内容) -->
+        <view wx:if="{{enriched.hasAlbum}}" class="detail-diary">
+          <view class="kicker diary-kicker">DIARY · 旅行日记</view>
+          <view class="diary-list">
+            <view class="diary-entry" wx:for="{{enriched.album}}" wx:key="id">
+              <view class="diary-meta">
+                <text wx:if="{{item.dayLabel}}" class="diary-day-label">{{item.dayLabel}}</text>
+                <text wx:if="{{item.dateLabel}}" class="diary-date-label">{{item.dateLabel}}</text>
+              </view>
+              <view class="diary-caption">{{item.caption}}</view>
+              <image class="diary-photo" src="{{item.url}}" mode="aspectFill"/>
+              <view class="diary-author-row">
+                <image class="diary-author-av" src="{{item.avatar}}" mode="aspectFill"/>
+                <text class="diary-author-name">— {{item.uploader}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 花费：低调记录于末尾 -->
+        <view wx:if="{{enriched.budget}}" class="past-budget-line">花费 · ¥{{enriched.budget}} / 人</view>
+      </block>
+
+      <!-- ===== 未出发行程：itinerary + participants ===== -->
+      <block wx:else>
+        <view wx:if="{{enriched.itinerary.length}}" class="detail-itinerary">
+          <view class="kicker itinerary-kicker">ITINERARY · 行程</view>
+          <view class="itin-list">
+            <view class="itin-line"></view>
+            <view class="itin-row" wx:for="{{enriched.itinerary}}" wx:key="day">
+              <image class="itin-icon" src="{{item.iconURI}}" mode="aspectFit"/>
+              <view class="itin-day">DAY {{item.day}}</view>
+              <view class="itin-title">{{item.title}}</view>
+              <view wx:if="{{item.sub}}" class="itin-sub">{{item.sub}}</view>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{enriched.pp.length || enriched.showPlaceholder}}" class="detail-participants">
+          <view class="kicker participants-kicker">{{enriched.ppLabel}}</view>
+          <view class="participants-list">
+            <view class="participant" wx:for="{{enriched.pp}}" wx:key="name">
+              <image class="participant-avatar" src="{{item.avatar}}" mode="aspectFill"/>
+              <text class="participant-name">{{item.name}}</text>
+            </view>
+            <view wx:if="{{enriched.showPlaceholder}}" class="participant">
+              <view class="participant-avatar placeholder-avatar">+</view>
+              <text class="participant-name placeholder-name">带我一个</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- Publisher card — 永远在最末尾 -->
+      <view wx:if="{{enriched.publisherName}}" class="detail-publisher">
+        <image class="publisher-avatar" src="{{enriched.publisherAv}}" mode="aspectFill"/>
+        <view class="publisher-info">
+          <view class="publisher-name">{{enriched.publisherName}}</view>
+          <view class="publisher-sub">{{enriched.canDelete ? '由你发起 · 可管理此行程' : '发起人 · 已组织 3 次旅行'}}</view>
+        </view>
+        <view wx:if="{{enriched.canDelete}}" class="publisher-delete" catchtap="onDelete">删除</view>
+        <view wx:else class="publisher-follow" catchtap="onFollow">关注</view>
+      </view>
+
+      <view class="detail-bottom-pad {{enriched.showCTA ? 'with-cta' : 'tight'}}"></view>
+    </scroll-view>
+
+    <!-- Sticky CTA (仅未出发) -->
+    <view wx:if="{{enriched.showCTA}}" class="detail-cta">
+      <view class="cta-save" catchtap="onToggleSave">
+        <image class="cta-save-icon" src="{{enriched.saveIconURI}}" mode="aspectFit"/>
+      </view>
+      <view class="cta-button" catchtap="onJoin">带我一个</view>
+    </view>
+
+    <!-- 编辑日期弹层（仅发布人） -->
+    <view wx:if="{{editingDate}}" class="edit-date-overlay" catchtap="closeEditDate" catchtouchmove="stopTap">
+      <view class="edit-date-sheet" catchtap="stopTap">
+        <view class="edit-date-handle"><view class="edit-date-bar"></view></view>
+        <view class="edit-date-title">改一下日期</view>
+        <view class="edit-date-sub">已加入的同行人会收到提醒</view>
+
+        <view class="edit-date-row">
+          <view class="kicker edit-date-label">起点</view>
+          <picker mode="date" value="{{editStart}}" bindchange="onEditStartChange">
+            <view class="edit-date-input">{{editStart || '选起点'}}</view>
+          </picker>
+        </view>
+        <view class="edit-date-row">
+          <view class="kicker edit-date-label">终点</view>
+          <picker mode="date" value="{{editEnd}}" bindchange="onEditEndChange">
+            <view class="edit-date-input">{{editEnd || '选终点'}}</view>
+          </picker>
+        </view>
+
+        <view class="edit-date-actions">
+          <view class="edit-date-cancel" catchtap="closeEditDate">取消</view>
+          <view class="edit-date-confirm" catchtap="confirmEditDate">保存</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

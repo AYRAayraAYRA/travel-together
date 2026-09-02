@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/create/create",
+    "pages/me/me"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#fbf7f2",
+    "navigationBarTitleText": "若途",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fbf7f2",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#a89a90",
+    "selectedColor": "#2a201c",
+    "backgroundColor": "#fbf7f2",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/home",   "text": "发现", "iconPath": "images/tab-home.png",   "selectedIconPath": "images/tab-home-active.png" },
+      { "pagePath": "pages/create/create","text": "发布", "iconPath": "images/tab-create.png", "selectedIconPath": "images/tab-create-active.png" },
+      { "pagePath": "pages/me/me",       "text": "我的", "iconPath": "images/tab-me.png",     "selectedIconPath": "images/tab-me-active.png" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

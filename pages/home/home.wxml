@@ -1,0 +1,247 @@
+<page-meta page-style="{{(detailTrip || joinTrip || showAddFp) ? 'overflow: hidden;' : ''}}"></page-meta>
+<view class="page" bindtouchstart="onPageTouchStart" bindtouchend="onPageTouchEnd">
+  <!-- ===== Top bar (custom navigation) ===== -->
+  <view class="topbar">
+    <text class="topbar-title">若途</text>
+  </view>
+
+  <!-- ===== Hero ===== -->
+  <view class="hero">
+    <view class="brand">RUOTU · 若途</view>
+    <view class="display">一段旅程,</view>
+    <view class="display">我们不同却同。</view>
+  </view>
+
+  <!-- ===== Footprints ===== -->
+  <view class="footprints">
+    <view class="footprints-head">
+      <view>
+        <view class="kicker">FOOTPRINTS</view>
+        <view class="h2">{{isPersonal ? '我的足迹' : '同行者去过'}}</view>
+      </view>
+      <view class="caption">
+        {{isPersonal ? footprintCount + ' 段旅程' : communityArrivals + ' 次抵达'}}
+      </view>
+    </view>
+
+    <!-- 个人足迹：年/月 + 点 在上方，色块卡在下方；最右一格 "+" 用于添加 -->
+    <scroll-view wx:if="{{isPersonal}}" scroll-x class="fp-scroll">
+      <view class="fp-list">
+        <view class="fp-item"
+              wx:for="{{personalFootprints}}" wx:key="id"
+              bindtap="openDetail" data-id="{{item.id}}">
+          <text class="fp-year" style="color:{{item.accent}}">{{item.yearMonth}}</text>
+          <view class="fp-dot" style="background:{{item.accent}}"></view>
+          <view class="fp-card" style="background:{{item.bg}}">
+            <view class="fp-card-pattern"
+                  style="background-image:repeating-linear-gradient(135deg, {{item.ink}} 0 1px, transparent 1px 14px)"></view>
+            <text class="fp-country" style="color:{{item.ink}};opacity:.6">{{item.country}}</text>
+            <text class="fp-city" style="color:{{item.ink}}">{{item.city}}</text>
+            <text class="fp-companions" style="color:{{item.ink}};opacity:.7">{{item.companionsLabel}}</text>
+          </view>
+        </view>
+
+        <!-- 添加足迹（虚线圆 + 加号，无文字标签） -->
+        <view class="fp-item fp-add-item" bindtap="openAddFootprint">
+          <view class="fp-add-circle">
+            <text class="fp-add-plus">+</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 社区足迹（无个人记录时） -->
+    <scroll-view wx:if="{{!isPersonal}}" scroll-x class="community-scroll">
+      <view class="community-list">
+        <view class="community-card"
+              wx:for="{{communityFootprints}}" wx:key="city"
+              style="background:{{item.bg}}">
+          <view class="community-dot" style="background:{{item.accent}}"></view>
+          <view class="kicker" style="color:{{item.ink}};opacity:.7">{{item.country}}</view>
+          <view class="community-city" style="color:{{item.ink}}">{{item.city}}</view>
+          <view class="caption" style="color:{{item.ink}};opacity:.7">{{item.count}} 人</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- ===== Weekend band ===== -->
+  <view class="weekend">
+    <view class="section-head">
+      <view>
+        <view class="kicker">WEEKEND</view>
+        <view class="h2">周末就出发</view>
+      </view>
+      <view class="caption">{{weekendItems.length}} 段短途</view>
+    </view>
+
+    <scroll-view scroll-x class="weekend-scroll">
+      <view class="weekend-list">
+        <view class="weekend-card"
+              wx:for="{{weekendItems}}" wx:key="id"
+              bindtap="openWeekend" data-id="{{item.id}}"
+              style="background:{{item.bg}}">
+          <view class="weekend-pattern"
+                style="background-image:repeating-linear-gradient(135deg, {{item.ink}} 0 1px, transparent 1px 14px)"></view>
+          <view class="weekend-head">
+            <view class="weekend-meta">
+              <text class="kicker" style="color:{{item.ink}};opacity:.7">{{item.regionUp}}</text>
+              <text class="weekend-days" style="color:{{item.ink}};opacity:.85">{{item.days}}</text>
+            </view>
+            <text class="weekend-dest" style="color:{{item.ink}}">{{item.dest}}</text>
+          </view>
+          <view class="weekend-divider" style="background:{{item.ink}};opacity:.15"></view>
+          <view class="weekend-body">
+            <view class="weekend-row">
+              <text class="weekend-when" style="color:{{item.ink}}">{{item.when}}</text>
+              <text class="weekend-price" style="color:{{item.ink}}">{{item.price}}</text>
+            </view>
+            <view class="weekend-row">
+              <text class="weekend-host" style="color:{{item.ink}};opacity:.7">发起 · {{item.host}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- ===== Grouped future trips ===== -->
+  <block wx:if="{{groups.length}}">
+    <view class="section-header">
+      <view class="kicker">RUOTU · 若途</view>
+      <view class="section-head-row">
+        <text class="h1">出发在即</text>
+        <text class="caption section-count">· {{futureCount}} 段行程</text>
+      </view>
+    </view>
+
+    <view class="group" wx:for="{{groups}}" wx:for-item="g" wx:key="region">
+      <view class="group-header">
+        <text class="h3">{{g.region}}</text>
+        <view class="group-divider"></view>
+        <text class="caption">{{g.trips.length}}</text>
+      </view>
+
+      <!-- 统一横向手风琴：和「我的足迹」一致 -->
+      <scroll-view scroll-x class="horiz-scroll">
+        <view class="horiz-list">
+          <view class="horiz-card"
+                wx:for="{{g.trips}}" wx:for-item="t" wx:key="id"
+                bindtap="openDetail" data-id="{{t.id}}">
+            <view class="cover-block" style="background:{{t.bg}}">
+              <view class="cover-pattern" style="background-image:repeating-linear-gradient(135deg, {{t.ink}} 0 1px, transparent 1px 14px)"></view>
+              <view class="cover-watermark" style="color:{{t.ink}}">{{t.place}}</view>
+              <view class="cover-meta">
+                <view class="cover-country-line" style="color:{{t.ink}};opacity:.7">
+                  <image class="cover-pin" src="{{t.pinIconURI}}" mode="aspectFit"/>
+                  <text class="cover-country">{{t.countryUp}}</text>
+                </view>
+                <text wx:if="{{t.subRegion}}" class="cover-subregion"
+                      style="color:{{t.ink}};opacity:.55">{{t.subRegion}}</text>
+                <text wx:if="{{t.duration}}" class="cover-duration"
+                      style="color:{{t.ink}};opacity:.85">{{t.duration}}</text>
+              </view>
+              <view class="cover-place" style="color:{{t.ink}}">{{t.place}}</view>
+            </view>
+            <view class="horiz-body">
+              <view class="h3 horiz-title">{{t.title}}</view>
+              <view class="horiz-row">
+                <text wx:if="{{t.budget}}" class="caption">¥{{t.budget}}</text>
+                <view class="avatar-stack" wx:if="{{t.hasJoined}}">
+                  <image class="avatar small" wx:for="{{t.avs}}" wx:for-item="av" wx:key="*this" src="{{av}}" mode="aspectFill"/>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </block>
+
+  <view class="bottom-pad"></view>
+
+  <!-- ===== Detail sheet ===== -->
+  <detail-sheet trip="{{detailTrip}}"
+                bind:close="closeDetail"
+                bind:join="onJoinTrip"
+                bind:follow="onFollowPublisher"
+                bind:delete="onDeleteTrip"/>
+
+  <!-- ===== 加入行程弹层 ===== -->
+  <view wx:if="{{joinTrip}}" class="add-fp-overlay" bindtap="closeJoinModal" catchtouchmove="stopTap">
+    <view class="add-fp-sheet" catchtap="stopTap">
+      <view class="add-fp-handle"><view class="add-fp-bar"></view></view>
+      <view class="add-fp-title">带我一个</view>
+      <view class="add-fp-sub">{{joinTrip.publisher}} 的「{{joinTrip.title}}」</view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">发起人的同行区间</view>
+        <view class="join-range">{{joinTrip.startLabel}} – {{joinTrip.endLabel}}</view>
+      </view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">你的出行日期</view>
+        <view class="join-date-row">
+          <picker mode="date" value="{{joinUserStart}}" bindchange="onJoinUserStartChange">
+            <view class="join-date-input">{{joinUserStartLabel || '选起点'}}</view>
+          </picker>
+          <text class="join-date-sep">–</text>
+          <picker mode="date" value="{{joinUserEnd}}" bindchange="onJoinUserEndChange">
+            <view class="join-date-input">{{joinUserEndLabel || '选终点'}}</view>
+          </picker>
+        </view>
+        <view wx:if="{{joinDateOutOfRange}}" class="caption join-warn">超出发起人区间，会作为「备选」加入</view>
+      </view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">本次预算 / 人</view>
+        <view class="join-budget">¥{{joinTrip.budget}}</view>
+      </view>
+
+      <view class="add-fp-actions">
+        <view class="add-fp-cancel" catchtap="closeJoinModal">取消</view>
+        <view class="add-fp-submit" catchtap="confirmJoin">确认加入</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== Add footprint sheet ===== -->
+  <view wx:if="{{showAddFp}}" class="add-fp-overlay" bindtap="closeAddFootprint" catchtouchmove="stopTap">
+    <view class="add-fp-sheet" catchtap="stopTap">
+      <view class="add-fp-handle">
+        <view class="add-fp-bar"></view>
+      </view>
+      <view class="add-fp-title">添加一段足迹</view>
+      <view class="add-fp-sub">补全你最深刻的旅行，自动同步到「我的足迹」</view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">目的地</view>
+        <input class="add-fp-input" placeholder="例如：中国·南京 / 日本·东京"
+               value="{{addFpDest}}" bindinput="onAddFpDest"/>
+      </view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">年.月</view>
+        <input class="add-fp-input" placeholder="例如：2023.05"
+               value="{{addFpDate}}" bindinput="onAddFpDate"/>
+      </view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">同行人数</view>
+        <input class="add-fp-input" placeholder="例如：2"
+               type="number" value="{{addFpCompanions}}" bindinput="onAddFpCompanions"/>
+      </view>
+
+      <view class="add-fp-row">
+        <view class="kicker add-fp-label">一句话回忆（可选）</view>
+        <input class="add-fp-input" placeholder="例如：第一次看到极光"
+               value="{{addFpDesc}}" bindinput="onAddFpDesc"/>
+      </view>
+
+      <view class="add-fp-actions">
+        <view class="add-fp-cancel" catchtap="closeAddFootprint">取消</view>
+        <view class="add-fp-submit" catchtap="submitAddFootprint">添加</view>
+      </view>
+    </view>
+  </view>
+</view>

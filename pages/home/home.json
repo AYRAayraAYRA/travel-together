@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "若途",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "detail-sheet": "/components/detail-sheet/detail-sheet"
+  }
+}

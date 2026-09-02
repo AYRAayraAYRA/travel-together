@@ -1,0 +1,292 @@
+<view class="page" bindtouchstart="onPageTouchStart" bindtouchend="onPageTouchEnd">
+  <view class="topbar">
+    <view wx:if="{{mode || step > 1}}" class="topbar-back" bindtap="goBackTop">‹</view>
+    <text class="topbar-title">若途</text>
+  </view>
+
+  <!-- Step indicator (顶部，可点击跳步) -->
+  <view wx:if="{{mode === 'long'}}" class="step-bar">
+    <view class="step-dot {{step >= 1 ? 'on' : ''}}" bindtap="jumpToStep" data-n="1"></view>
+    <view class="step-dot {{step >= 2 ? 'on' : ''}}" bindtap="jumpToStep" data-n="2"></view>
+    <view class="step-dot {{step >= 3 ? 'on' : ''}}" bindtap="jumpToStep" data-n="3"></view>
+  </view>
+  <view wx:elif="{{mode === 'weekend'}}" class="step-bar">
+    <view class="step-dot {{step >= 1 ? 'on' : ''}}" bindtap="jumpToStep" data-n="1"></view>
+    <view class="step-dot {{step >= 2 ? 'on' : ''}}" bindtap="jumpToStep" data-n="2"></view>
+  </view>
+
+  <!-- ========== 模式选择页 ========== -->
+  <block wx:if="{{!mode}}">
+    <view class="step-pane">
+      <view class="kicker">BEGIN · 启程</view>
+      <view class="step-title">这次去哪个地方</view>
+
+      <view class="mode-list">
+        <view class="mode-card"
+              wx:for="{{modeCards}}" wx:key="key"
+              bindtap="pickMode" data-mode="{{item.key}}"
+              style="background:{{item.bg}};color:{{item.ink}}">
+          <view class="mode-pattern"
+                style="background-image:repeating-linear-gradient(135deg, {{item.ink}} 0 1px, transparent 1px 12rpx)"></view>
+          <image class="mode-card-glyph" src="{{item.glyph}}" mode="aspectFit"/>
+          <view class="mode-card-title" style="color:{{item.ink}}">{{item.title}}</view>
+          <view class="mode-card-sub" style="color:{{item.ink}}">{{item.sub}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ========== 长途模式 ========== -->
+  <block wx:elif="{{mode === 'long'}}">
+    <!-- Step 1: 风格 -->
+    <view wx:if="{{step === 1}}" class="step-pane">
+      <view class="step-head-row">
+        <view class="kicker">STEP 1 / 3</view>
+        <view class="step-back-link" catchtap="resetToModePicker">‹ 换种出行</view>
+      </view>
+      <view class="step-title">这次去哪个地方</view>
+
+      <view class="style-grid">
+        <view class="style-card"
+              wx:for="{{styleCards}}" wx:key="key"
+              bindtap="pickStyle" data-key="{{item.key}}"
+              style="background:{{item.bg}};color:{{item.ink}};border-color:{{item.selected ? item.ink : 'transparent'}}">
+          <view class="style-pattern"
+                style="background-image:repeating-linear-gradient(135deg, {{item.ink}} 0 1px, transparent 1px 12rpx)"></view>
+          <image class="style-glyph" src="{{item.glyph}}" mode="aspectFit"/>
+          <view class="style-card-title" style="color:{{item.ink}}">{{item.title}}</view>
+          <view class="style-card-sub" style="color:{{item.ink}}">{{item.sub}}</view>
+          <view wx:if="{{item.selected}}" class="style-check"
+                style="background:{{item.ink}};color:{{item.bg}}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Step 2: 地点 + 日期 + 天数 -->
+    <view wx:if="{{step === 2}}" class="step-pane">
+      <view class="kicker">STEP 2 / 3</view>
+      <view class="step-title">去往何处，何时启程</view>
+
+      <!-- 仅未选目的地时显示「换一批」 -->
+      <view wx:if="{{!selectedFromPool}}" class="step-refresh-row">
+        <view class="refresh-btn" bindtap="refreshDestPool">
+          <text>换一批</text>
+          <text class="refresh-icon">↻</text>
+        </view>
+      </view>
+
+      <block wx:if="{{selectedFromPool}}">
+        <view class="dest-selected"
+              style="background:{{selectedFromPool.bg}};border-color:{{selectedFromPool.ink}};color:{{selectedFromPool.ink}}">
+          <view class="dest-selected-info">
+            <view class="dest-selected-name" style="color:{{selectedFromPool.ink}}">
+              {{selectedFromPool.name}}
+              <text class="dest-selected-country" style="color:{{selectedFromPool.ink}}">{{selectedFromPool.country}}</text>
+            </view>
+            <view class="dest-selected-why" style="color:{{selectedFromPool.ink}}">{{selectedFromPool.why}}</view>
+          </view>
+          <view class="dest-change" style="color:{{selectedFromPool.ink}};border-color:{{selectedFromPool.ink}}" catchtap="resetDest">换一个</view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="dest-grid">
+          <view class="dest-card"
+                wx:for="{{recommended}}" wx:key="name"
+                bindtap="pickDest" data-name="{{item.name}}">
+            <view class="dest-tone-bar" style="background:{{item.bg}}"></view>
+            <view class="dest-card-body">
+              <view class="dest-card-name">
+                {{item.name}}
+                <text class="dest-card-country">{{item.country}}</text>
+              </view>
+              <view class="dest-card-why">{{item.why}}</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 自定义目的地输入：紧贴 dest grid 下方，常驻 -->
+        <input class="custom-input"
+               placeholder="或者输入你想去的地方"
+               value="{{customDestText}}"
+               bindinput="onCustomInput"/>
+      </block>
+
+      <!-- 日期 + 天数（融合在一张卡片里） -->
+      <view class="cal-section">
+        <view class="cal-card">
+          <view class="cal-header">
+            <text class="cal-month">{{calY}} {{calMonthName}}</text>
+            <view class="cal-days {{(rangeStart && rangeEnd) ? '' : 'disabled'}}">
+              <view class="days-btn" bindtap="changeDays" data-dir="minus">−</view>
+              <text class="days-num">{{days}}</text>
+              <view class="days-btn" bindtap="changeDays" data-dir="plus">+</view>
+              <text class="days-suffix">天</text>
+            </view>
+            <view class="cal-nav">
+              <view class="cal-nav-btn" bindtap="calPrev">‹</view>
+              <view class="cal-nav-btn" bindtap="calNext">›</view>
+            </view>
+          </view>
+          <view class="cal-weekdays">
+            <text>日</text><text>一</text><text>二</text><text>三</text><text>四</text><text>五</text><text>六</text>
+          </view>
+          <view class="cal-grid">
+            <block wx:for="{{calCells}}" wx:key="index">
+              <view wx:if="{{item.empty}}" class="cal-cell empty"></view>
+              <view wx:else class="cal-cell {{item.isPast ? 'past' : ''}} {{item.isEdge ? 'edge' : ''}} {{item.inRange && !item.isEdge ? 'in-range' : ''}}"
+                    style="{{item.cellStyle}}"
+                    bindtap="calTap" data-d="{{item.dstr}}" data-ok="{{item.ok}}">
+                {{item.day}}
+              </view>
+            </block>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{canProceed}}" class="step-foot">
+        <view class="ready-pill"
+              style="background:{{styleTone.bg}};color:{{styleTone.ink}}">
+          <view class="pulse-dot" style="background:{{styleTone.ink}}"></view>
+          <text>已就绪 · 即将进入下一步</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- Step 3: 项目 -->
+    <view wx:if="{{step === 3}}" class="step-pane">
+      <view class="kicker">STEP 3 / 3</view>
+      <view class="step-title">想做些什么</view>
+      <view class="step-sub">让我们一起来创作一个行程吧</view>
+
+      <view class="page-bar">
+        <text class="kicker">{{pageRangeLabel}}</text>
+        <view class="page-next {{isLastPage ? 'looped' : ''}}" bindtap="nextOrLoop">
+          <text>{{nextPageLabel}}</text>
+          <text class="page-next-arrow">{{isLastPage ? '↺' : '→'}}</text>
+        </view>
+      </view>
+
+      <view class="project-list">
+        <view class="project-row"
+              wx:for="{{projectItems}}" wx:key="id"
+              bindtap="toggleProject" data-id="{{item.id}}"
+              style="border-color:{{item.selected ? item.iconInk : 'rgba(42,32,28,0.08)'}}">
+          <view class="project-icon-wrap" style="background:{{item.iconBg}}">
+            <image class="project-icon" src="{{item.iconURI}}" mode="aspectFit"/>
+          </view>
+          <view class="project-text">
+            <view class="h3 project-title">{{item.title}}</view>
+            <view class="caption">{{item.sub}}</view>
+          </view>
+          <view class="project-side">
+            <view class="project-check"
+                  style="background:{{item.selected ? item.iconInk : 'transparent'}};border-color:{{item.selected ? item.iconInk : 'rgba(42,32,28,0.08)'}};color:#fff">
+              <text wx:if="{{item.selected}}">✓</text>
+            </view>
+            <view class="project-cost caption">{{item.cost}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="step-foot">
+        <view class="save-draft-btn" catchtap="saveDraft">存草稿</view>
+        <view class="publish-btn {{canPublish ? 'on' : ''}}"
+              style="{{canPublish ? 'background:#2a201c;color:#fff' : ''}}"
+              bindtap="publish">
+          {{publishLabel}}
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ========== 周末模式（2 步）========== -->
+  <block wx:elif="{{mode === 'weekend'}}">
+    <!-- Step 1: 目的地 + 时间槽 -->
+    <view wx:if="{{step === 1}}" class="step-pane">
+      <view class="kicker">STEP 1 / 2</view>
+      <view class="step-title">挑一处秘境，挑个周末</view>
+
+      <view class="dest-grid">
+        <view class="dest-card weekend-dest-card"
+              wx:for="{{weekendDestList}}" wx:key="name"
+              bindtap="pickWeekendDest" data-name="{{item.name}}"
+              style="border-color:{{item.selected ? item.ink : 'rgba(42,32,28,0.08)'}}">
+          <view class="dest-tone-bar" style="background:{{item.bg}}"></view>
+          <view class="dest-card-body">
+            <view class="dest-card-name">
+              {{item.name}}
+              <text class="dest-card-country">{{item.region}}</text>
+            </view>
+            <view class="dest-card-why">{{item.sub}}</view>
+            <view class="dest-like-row" catchtap="toggleLikeDest" data-name="{{item.name}}">
+              <image class="dest-heart" src="{{item.heartIcon}}" mode="aspectFit"/>
+              <text class="dest-like-count">{{item.likes}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="kicker slot-section-kicker">什么时候出发</view>
+      <view class="slot-list">
+        <view class="slot-card"
+              wx:for="{{weekendSlots}}" wx:key="key"
+              bindtap="pickWeekendSlot" data-key="{{item.key}}"
+              style="border-color:{{weekendSlotKey === item.key ? '#2a201c' : 'rgba(42,32,28,0.08)'}}">
+          <view class="slot-label">{{item.label}}</view>
+          <view class="slot-sub caption">{{item.sub}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Step 2: 项目（10 项，5 项一页） -->
+    <view wx:if="{{step === 2}}" class="step-pane">
+      <view class="kicker">STEP 2 / 2</view>
+      <view class="step-title">想做些什么</view>
+      <view class="step-sub">让我们一起来创作一个行程吧</view>
+
+      <view class="page-bar">
+        <text class="kicker">{{weekendPageRangeLabel}}</text>
+        <view class="page-next {{weekendIsLastPage ? 'looped' : ''}}" bindtap="weekendNextOrLoop">
+          <text>{{weekendNextPageLabel}}</text>
+          <text class="page-next-arrow">{{weekendIsLastPage ? '↺' : '→'}}</text>
+        </view>
+      </view>
+
+      <view class="project-list">
+        <view class="project-row"
+              wx:for="{{weekendProjects}}" wx:key="id"
+              bindtap="toggleWeekendProject" data-id="{{item.id}}"
+              style="border-color:{{item.selected ? item.iconInk : 'rgba(42,32,28,0.08)'}}">
+          <view class="project-icon-wrap" style="background:{{item.iconBg}}">
+            <image class="project-icon" src="{{item.iconURI}}" mode="aspectFit"/>
+          </view>
+          <view class="project-text">
+            <view class="h3 project-title">{{item.title}}</view>
+            <view class="caption">{{item.sub}}</view>
+          </view>
+          <view class="project-side">
+            <view class="project-check"
+                  style="background:{{item.selected ? item.iconInk : 'transparent'}};border-color:{{item.selected ? item.iconInk : 'rgba(42,32,28,0.08)'}};color:#fff">
+              <text wx:if="{{item.selected}}">✓</text>
+            </view>
+            <view class="project-cost caption">{{item.cost}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="step-foot">
+        <view class="save-draft-btn" catchtap="saveDraft">存草稿</view>
+        <view class="publish-btn {{weekendCanPublish ? 'on' : ''}}"
+              style="{{weekendCanPublish ? 'background:#2a201c;color:#fff' : ''}}"
+              bindtap="publishWeekend">
+          {{weekendPublishLabel}}
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="bottom-pad"></view>
+
+  <view class="toast {{toastShow ? 'show' : ''}}" wx:if="{{toast}}">{{toast}}</view>
+</view>

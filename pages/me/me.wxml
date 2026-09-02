@@ -1,0 +1,265 @@
+<page-meta page-style="{{(statSheetType || showColorPicker || detailTrip) ? 'overflow: hidden;' : ''}}"></page-meta>
+<view class="page" bindtouchstart="onPageTouchStart" bindtouchend="onPageTouchEnd">
+  <!-- ===== Top bar ===== -->
+  <view class="topbar">
+    <text class="topbar-title">若途</text>
+  </view>
+
+  <!-- ===== 个人资料带（深一档底色） ===== -->
+  <view class="profile-band">
+    <view class="profile-row">
+      <image class="profile-avatar" src="{{user.avatar}}" mode="aspectFill" bindtap="auth"/>
+      <view class="profile-info">
+        <view class="h1">{{user.name}}</view>
+        <view class="caption profile-sub">同行者 · 加入于 2024</view>
+      </view>
+      <view class="profile-settings caption" bindtap="openSettings">设置</view>
+    </view>
+
+    <!-- 已抵达 hero — 大号汇总数字（居中堆叠） -->
+    <view class="hero-stat hero-stat--center" bindtap="openStat" data-type="traveled">
+      <view class="hero-stat-num">{{stats.traveled}}</view>
+      <view class="hero-stat-label">已抵达</view>
+      <view class="hero-stat-sub">走过 {{stats.countries}} 个地方 · 留下 {{stats.albumCount}} 段记忆</view>
+    </view>
+
+    <view class="stats-card">
+      <view class="stat-cell" bindtap="openStat" data-type="published">
+        <view class="stat-num">{{stats.published}}</view>
+        <view class="kicker stat-label">已发起</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-cell" bindtap="openStat" data-type="drafts">
+        <view class="stat-num">{{stats.drafts}}</view>
+        <view class="kicker stat-label">将发起</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-cell" bindtap="openStat" data-type="saved">
+        <view class="stat-num">{{stats.saved}}</view>
+        <view class="kicker stat-label">已收藏</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-cell" bindtap="openStat" data-type="fellows">
+        <view class="stat-num">{{stats.fellows}}</view>
+        <view class="kicker stat-label">待同行</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 若途（upcoming） ===== -->
+  <block wx:if="{{upGroups.length}}">
+    <view class="section-header section-header--center">
+      <view class="kicker">RUOTU · 若途</view>
+      <view class="section-head-row">
+        <text class="h1">若途</text>
+        <text class="caption section-count">· {{upcomingCount}}</text>
+      </view>
+    </view>
+    <view class="group" wx:for="{{upGroups}}" wx:for-item="g" wx:key="region">
+      <view class="group-header">
+        <text class="h3">{{g.region}}</text>
+        <view class="group-divider"></view>
+        <text class="caption">{{g.trips.length}}</text>
+      </view>
+
+      <!-- 国内：2 格紧凑 grid -->
+      <view wx:if="{{g.region === '国内'}}" class="compact-grid">
+        <view class="compact-card"
+              wx:for="{{g.trips}}" wx:for-item="t" wx:key="id"
+              bindtap="openTrip" data-id="{{t.id}}">
+          <view class="cover-block compact" style="background:{{t.bg}}">
+            <view class="cover-pattern" style="background-image:repeating-linear-gradient(135deg, {{t.ink}} 0 1px, transparent 1px 14px)"></view>
+            <view class="cover-watermark compact" style="color:{{t.ink}}">{{t.place}}</view>
+            <view class="cover-meta">
+              <view class="cover-country-line" style="color:{{t.ink}};opacity:.7">
+                <image class="cover-pin" src="{{t.pinIconURI}}" mode="aspectFit"/>
+                <text class="cover-country">{{t.countryUp}}</text>
+              </view>
+              <text wx:if="{{t.subRegion}}" class="cover-subregion"
+                    style="color:{{t.ink}};opacity:.55">{{t.subRegion}}</text>
+              <text wx:if="{{t.duration}}" class="cover-duration"
+                    style="color:{{t.ink}};opacity:.85">{{t.duration}}</text>
+            </view>
+            <view class="cover-place compact" style="color:{{t.ink}}">{{t.place}}</view>
+          </view>
+          <view class="compact-body">
+            <view class="compact-title">{{t.title}}</view>
+            <view class="compact-row">
+              <text wx:if="{{t.budget}}" class="caption">¥{{t.budget}}</text>
+              <view class="avatar-stack" wx:if="{{t.hasJoined}}">
+                <image class="avatar tiny" wx:for="{{t.avs}}" wx:for-item="av" wx:key="*this" src="{{av}}" mode="aspectFill"/>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 国外 / 其他：横向手风琴 -->
+      <scroll-view wx:else scroll-x class="horiz-scroll">
+        <view class="horiz-list">
+          <view class="horiz-card"
+                wx:for="{{g.trips}}" wx:for-item="t" wx:key="id"
+                bindtap="openTrip" data-id="{{t.id}}">
+            <view class="cover-block" style="background:{{t.bg}}">
+              <view class="cover-pattern" style="background-image:repeating-linear-gradient(135deg, {{t.ink}} 0 1px, transparent 1px 14px)"></view>
+              <view class="cover-watermark" style="color:{{t.ink}}">{{t.place}}</view>
+              <view class="cover-meta">
+                <view class="cover-country-line" style="color:{{t.ink}};opacity:.7">
+                  <image class="cover-pin" src="{{t.pinIconURI}}" mode="aspectFit"/>
+                  <text class="cover-country">{{t.countryUp}}</text>
+                </view>
+                <text wx:if="{{t.subRegion}}" class="cover-subregion"
+                      style="color:{{t.ink}};opacity:.55">{{t.subRegion}}</text>
+                <text wx:if="{{t.duration}}" class="cover-duration"
+                      style="color:{{t.ink}};opacity:.85">{{t.duration}}</text>
+              </view>
+              <view class="cover-place" style="color:{{t.ink}}">{{t.place}}</view>
+            </view>
+            <view class="horiz-body">
+              <view class="h3 horiz-title">{{t.title}}</view>
+              <view class="horiz-row">
+                <text wx:if="{{t.budget}}" class="caption">¥{{t.budget}}</text>
+                <view class="avatar-stack" wx:if="{{t.hasJoined}}">
+                  <image class="avatar small" wx:for="{{t.avs}}" wx:for-item="av" wx:key="*this" src="{{av}}" mode="aspectFill"/>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </block>
+
+  <!-- ===== 可栖（past） ===== -->
+  <block wx:if="{{pastGroups.length}}">
+    <view class="section-header section-header--center">
+      <view class="kicker">KEQI · 可栖</view>
+      <view class="section-head-row">
+        <text class="h1">可栖</text>
+        <text class="caption section-count">· {{pastCount}}</text>
+      </view>
+    </view>
+    <view class="group" wx:for="{{pastGroups}}" wx:for-item="g" wx:key="region">
+      <view class="group-header">
+        <text class="h3">{{g.region}}</text>
+        <view class="group-divider"></view>
+        <text class="caption">{{g.trips.length}}</text>
+      </view>
+
+      <!-- 国内：2 格紧凑 grid -->
+      <view wx:if="{{g.region === '国内'}}" class="compact-grid">
+        <view class="compact-card"
+              wx:for="{{g.trips}}" wx:for-item="t" wx:key="id"
+              bindtap="openTrip" data-id="{{t.id}}">
+          <view class="cover-block compact" style="background:{{t.bg}}">
+            <view class="cover-pattern" style="background-image:repeating-linear-gradient(135deg, {{t.ink}} 0 1px, transparent 1px 14px)"></view>
+            <view class="cover-watermark compact" style="color:{{t.ink}}">{{t.place}}</view>
+            <view class="cover-meta">
+              <view class="cover-country-line" style="color:{{t.ink}};opacity:.7">
+                <image class="cover-pin" src="{{t.pinIconURI}}" mode="aspectFit"/>
+                <text class="cover-country">{{t.countryUp}}</text>
+              </view>
+              <text wx:if="{{t.subRegion}}" class="cover-subregion"
+                    style="color:{{t.ink}};opacity:.55">{{t.subRegion}}</text>
+              <text wx:if="{{t.duration}}" class="cover-duration"
+                    style="color:{{t.ink}};opacity:.85">{{t.duration}}</text>
+            </view>
+            <view class="cover-place compact" style="color:{{t.ink}}">{{t.place}}</view>
+          </view>
+          <view class="compact-body">
+            <view class="compact-title">{{t.title}}</view>
+            <view class="compact-row">
+              <text wx:if="{{t.budget}}" class="caption">¥{{t.budget}}</text>
+              <view class="avatar-stack" wx:if="{{t.hasJoined}}">
+                <image class="avatar tiny" wx:for="{{t.avs}}" wx:for-item="av" wx:key="*this" src="{{av}}" mode="aspectFill"/>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 国外 / 其他：横向手风琴 -->
+      <scroll-view wx:else scroll-x class="horiz-scroll">
+        <view class="horiz-list">
+          <view class="horiz-card"
+                wx:for="{{g.trips}}" wx:for-item="t" wx:key="id"
+                bindtap="openTrip" data-id="{{t.id}}">
+            <view class="cover-block" style="background:{{t.bg}}">
+              <view class="cover-pattern" style="background-image:repeating-linear-gradient(135deg, {{t.ink}} 0 1px, transparent 1px 14px)"></view>
+              <view class="cover-watermark" style="color:{{t.ink}}">{{t.place}}</view>
+              <view class="cover-meta">
+                <view class="cover-country-line" style="color:{{t.ink}};opacity:.7">
+                  <image class="cover-pin" src="{{t.pinIconURI}}" mode="aspectFit"/>
+                  <text class="cover-country">{{t.countryUp}}</text>
+                </view>
+                <text wx:if="{{t.subRegion}}" class="cover-subregion"
+                      style="color:{{t.ink}};opacity:.55">{{t.subRegion}}</text>
+                <text wx:if="{{t.duration}}" class="cover-duration"
+                      style="color:{{t.ink}};opacity:.85">{{t.duration}}</text>
+              </view>
+              <view class="cover-place" style="color:{{t.ink}}">{{t.place}}</view>
+            </view>
+            <view class="horiz-body">
+              <view class="h3 horiz-title">{{t.title}}</view>
+              <view class="horiz-row">
+                <text wx:if="{{t.budget}}" class="caption">¥{{t.budget}}</text>
+                <view class="avatar-stack" wx:if="{{t.hasJoined}}">
+                  <image class="avatar small" wx:for="{{t.avs}}" wx:for-item="av" wx:key="*this" src="{{av}}" mode="aspectFill"/>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </block>
+
+  <view class="bottom-pad"></view>
+
+  <!-- ===== Detail sheet ===== -->
+  <detail-sheet trip="{{detailTrip}}"
+                bind:close="closeDetail"
+                bind:join="onJoinTrip"
+                bind:follow="onFollowPublisher"
+                bind:delete="onDeleteTrip"/>
+
+  <!-- ===== 统计详情弹层 ===== -->
+  <view wx:if="{{statSheetType}}" class="cp-overlay" bindtap="closeStatSheet" catchtouchmove="stopTap">
+    <view class="cp-sheet stat-sheet" catchtap="stopTap">
+      <view class="cp-handle"><view class="cp-bar"></view></view>
+      <view class="cp-title">{{statSheetTitle}}</view>
+      <scroll-view scroll-y class="stat-scroll">
+        <view class="stat-list">
+          <view wx:if="{{statSheetItems.length === 0}}" class="stat-empty">还没有任何记录</view>
+          <view class="stat-row"
+                wx:for="{{statSheetItems}}" wx:key="id"
+                bindtap="openStatItem" data-id="{{item.id}}" data-trip-id="{{item.tripId}}">
+            <image wx:if="{{item.avatar}}" class="stat-avatar" src="{{item.avatar}}" mode="aspectFill"/>
+            <view wx:elif="{{item.tone}}" class="stat-tone-dot" style="background:{{item.tone.bg}};border-color:{{item.tone.ink}}"></view>
+            <view class="stat-info">
+              <view class="stat-row-label">{{item.label}}</view>
+              <view class="stat-row-sub">{{item.sub}}</view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ===== 头像底色选择器 ===== -->
+  <view wx:if="{{showColorPicker}}" class="cp-overlay" bindtap="closeColorPicker" catchtouchmove="stopTap">
+    <view class="cp-sheet" catchtap="stopTap">
+      <view class="cp-handle"><view class="cp-bar"></view></view>
+      <view class="cp-title">选一个底色</view>
+      <view class="cp-sub">这是你头像的底色，整本小程序就这一抹</view>
+      <view class="cp-grid">
+        <view class="cp-cell {{userColorIdx === idx ? 'on' : ''}}"
+              wx:for="{{palette}}" wx:key="idx" wx:for-index="idx"
+              style="background:{{item.bg}};border-color:{{userColorIdx === idx ? item.ink : 'rgba(42,32,28,0.08)'}}"
+              bindtap="pickColor" data-idx="{{idx}}">
+          <text wx:if="{{userColorIdx === idx}}" class="cp-check" style="color:{{item.ink}}">✓</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
