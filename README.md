@@ -39,12 +39,17 @@ components/detail-sheet/         半屏详情卡组件
 pages/home/                      发现
 pages/create/                    发布
 pages/me/                        我的
-prototype/index.html             早期 HTML 交互原型（564 行）
+prototype/                       两版 HTML 交互原型 + 差异说明
 ```
 
 ## 关于 prototype/
 
-小程序动工前先用单文件 HTML 做了可点击原型，验证信息架构与交互流程，之后按这套结构重写为原生小程序。`prototype/index.html` 是 2026-04 的早期版本（564 行，标题还叫「结伴同行 · 旅行计划」，当时尚未定名），保留下来作为迭代记录。
+小程序动工前先用单文件 HTML 做可点击原型，共两版，都保留在 `prototype/` 下：
+
+- `v1-manual-itinerary.html`（2026-04-13，564 行）—— 发布流程是完整表单 + 逐日行程编辑器，全部手填
+- `v2-ai-generated.html`（2026-04-20，873 行）—— 手填太重，换成 AI 按目的地生成行程；同时把首页改为国内 / 国外分区、「我的」页拆成将要去 / 已抵达
+
+v2 不是 v1 的超集：v1 的手动编辑器在 v2 中被整体替换掉了，两版各代表一个决策节点。正式小程序沿用的是 v2 的结构。详见 `prototype/README.md`。
 
 ## 运行
 
