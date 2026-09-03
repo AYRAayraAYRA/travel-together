@@ -27,13 +27,18 @@
 - `custom-tab-bar/` — 自定义 tabBar，三个入口
 - `components/detail-sheet/` — 自定义组件，半屏行程详情卡（354 行 JS / 512 行 WXSS）
 - `app.wxss` — 全局设计 token：10 色调色板、地域→色调映射、共享原子类，页面样式全部复用同一套变量
-- `app.js` — 全局数据层，行程 / 足迹 / 通知的初始化与派生计算
+- `app.js` — 全局状态与派生计算（配色映射、地域归类等纯函数）
+- `utils/store.js` — 数据层门面。页面只读 `app.globalData`（同步渲染路径不变），所有写操作走 store，内部先改内存再交给适配器落盘；换存储只改一行 `MODE`
+- `utils/adapters/local.js` — 本地适配器，`wx.setStorageSync` 整包读写，单机可用
+- `utils/adapters/cloud.js` — 云开发适配器，按记录读写云数据库；`_openid` 由云端自动写入，多用户归属和权限不用自己维护
 - `lazyCodeLoading: requiredComponents` 按需注入
 
 ## 目录
 
 ```
-app.js / app.json / app.wxss     全局逻辑、路由与设计 token
+app.js / app.json / app.wxss     全局状态、路由与设计 token
+utils/store.js                   数据层门面（本地 / 云端可切换）
+utils/adapters/                  两套存储实现
 custom-tab-bar/                  自定义 tabBar
 components/detail-sheet/         半屏详情卡组件
 pages/home/                      发现
@@ -41,6 +46,20 @@ pages/create/                    发布
 pages/me/                        我的
 prototype/                       两版 HTML 交互原型 + 差异说明
 ```
+
+## 数据层
+
+早期版本把状态直接摊在 `app.globalData` 上，全项目 45 处引用、6 个写入点各写各的，数据既不落盘也换不掉。现在收敛成一层：
+
+```
+utils/store.js              统一写入口
+  ├─ adapters/local.js      wx.setStorageSync，单机
+  └─ adapters/cloud.js      云开发数据库，多用户
+```
+
+页面读的路径没变（仍然直接读 `app.globalData`，渲染是同步的），只有写操作改走 `store.trips.add / remove / join`、`store.user.update` 等。启动时 `app.whenReady()` 等数据层就绪再渲染 —— 本地存储下只差一个微任务，换成云端时同一行代码依然成立。
+
+这么做的原因是「多用户」应该是存储实现的差异，不该是业务代码的差异。当前 `MODE = 'local'`，只有一个人在用；切到 `'cloud'` 后云数据库会在写入时自动带上 `_openid`，归属和权限由平台规则判定，页面代码不用动。
 
 ## 关于 prototype/
 

@@ -1,3 +1,5 @@
+const store = require('./utils/store');
+
 App({
   globalData: {
     user: { name: 'Hannah', avatar: '', authorized: false, colorIdx: 1, wishes: 5, fellows: 3 },
@@ -68,7 +70,27 @@ App({
     ]
   },
   onLaunch() {
-    this.initTrips();
+    store.bind(this.globalData);
+    // 有存档就用存档，首次运行才灌示例数据
+    this.ready = store.init(() => {
+      this.initTrips();
+      return {
+        user: this.globalData.user,
+        trips: this.globalData.trips,
+        notifications: this.globalData.notifications
+      };
+    });
+  },
+
+  /**
+   * 页面在 onShow 里用它包住 loadData，等数据层就绪再渲染。
+   * 本地存储是同步的，实际只差一个微任务；换成云端时同一行代码依然成立。
+   */
+  whenReady(cb) {
+    (this.ready || Promise.resolve()).then(cb).catch(err => {
+      console.error('[app] 数据层初始化失败', err);
+      cb();
+    });
   },
   // 用 palette tone 生成头像（bg = 浅色调，文字 = 对应 ink 深色）
   buildUserAvatar() {
@@ -284,6 +306,7 @@ App({
   setUserColorIdx(idx) {
     this.globalData.user.colorIdx = idx;
     this.globalData.user.avatar = this.buildUserAvatar();
+    store.user.update({ colorIdx: idx, avatar: this.globalData.user.avatar });
     const u = this.globalData.user;
     (this.globalData.trips || []).forEach(t => {
       if (t.publisher === u.name) t.publisherAv = u.avatar;

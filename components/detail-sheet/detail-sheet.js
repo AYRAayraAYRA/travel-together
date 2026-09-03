@@ -1,4 +1,5 @@
 const app = getApp();
+const store = require('../../utils/store');
 
 const fmtShort = (d) => {
   if (!d) return '';
@@ -222,17 +223,8 @@ Component({
     onToggleSave() {
       const trip = this.properties.trip;
       if (!trip) return;
-      const u = app.globalData.user;
-      u.savedTripIds = u.savedTripIds || [];
-      const idx = u.savedTripIds.indexOf(trip.id);
-      const willSave = idx < 0;
-      if (willSave) {
-        u.savedTripIds.push(trip.id);
-        wx.showToast({ title: '已收藏', icon: 'none' });
-      } else {
-        u.savedTripIds.splice(idx, 1);
-        wx.showToast({ title: '已取消收藏', icon: 'none' });
-      }
+      const willSave = store.user.toggleSaved(trip.id);
+      wx.showToast({ title: willSave ? '已收藏' : '已取消收藏', icon: 'none' });
       this.setData({
         'enriched.isSaved': willSave,
         'enriched.saveIconURI': heartIconURI(willSave)

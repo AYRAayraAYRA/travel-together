@@ -1,4 +1,5 @@
 const app = getApp();
+const store = require('../../utils/store');
 
 // ============ 顶层风格 ============
 const TOP_STYLES = [
@@ -836,7 +837,7 @@ Page({
       availability: [{ name: app.globalData.user.name, avatar: app.globalData.user.avatar }]
     };
 
-    app.globalData.trips.unshift(trip);
+    store.trips.add(trip, { prepend: true });
     this.showToast('行程已发布');
     this.resetAll();
     setTimeout(() => wx.switchTab({ url: '/pages/home/home' }), 800);
@@ -1164,7 +1165,7 @@ Page({
       : (country === '中国' && /新疆|喀纳斯|独库/.test(dest)) ? 'xinjiang'
       : 'default';
 
-    app.globalData.trips.unshift({
+    store.trips.add({
       id: Date.now(),
       title: `${styleObj.title} · ${dest}`,
       dest: fullDest,
@@ -1182,7 +1183,7 @@ Page({
       publisherAv: app.globalData.user.avatar,
       // 发布人自动成为第一个加入者
       availability: [{ name: app.globalData.user.name, avatar: app.globalData.user.avatar }]
-    });
+    }, { prepend: true });
 
     this.showToast('🎉 行程已发布');
     this.resetAll();
@@ -1221,8 +1222,7 @@ Page({
       sub,
       raw: { mode, dest, weekendDest, weekendSlotKey, rangeStart, rangeEnd, days, topStyle }
     };
-    app.globalData.user.draftsData = app.globalData.user.draftsData || [];
-    app.globalData.user.draftsData.unshift(draft);
+    store.user.addDraft(draft);
     this.showToast('已存为草稿');
     this.resetAll();
     setTimeout(() => wx.switchTab({ url: '/pages/me/me' }), 700);

@@ -1,4 +1,5 @@
 const app = getApp();
+const store = require('../../utils/store');
 
 // 当年第几周 — 周末卡颜色每周一换
 const getWeekIdx = () => {
@@ -44,7 +45,7 @@ Page({
   onShow() {
     const tab = this.getTabBar && this.getTabBar();
     if (tab) tab.setData({ selected: 0 });
-    this.loadData();
+    app.whenReady(() => this.loadData());
   },
 
   // tab 间左右滑动切换
@@ -248,14 +249,8 @@ Page({
   confirmJoin() {
     const j = this.data.joinTrip;
     if (!j) return;
-    const trip = (app.globalData.trips || []).find(t => t.id === j.id);
-    if (trip) {
-      const u = app.globalData.user;
-      trip.availability = trip.availability || [];
-      if (!trip.availability.find(p => p.name === u.name)) {
-        trip.availability.push({ name: u.name, avatar: u.avatar });
-      }
-    }
+    const u = app.globalData.user;
+    store.trips.join(j.id, { name: u.name, avatar: u.avatar });
     this.setData({ joinTrip: null });
     this.loadData();
     wx.showToast({ title: '已加入行程', icon: 'none' });
@@ -267,7 +262,7 @@ Page({
 
   onDeleteTrip(e) {
     const id = e.detail.id;
-    app.globalData.trips = (app.globalData.trips || []).filter(t => t.id !== id && t.id != id);
+    store.trips.remove(id);
     this.closeDetail();
     this.loadData();
     wx.showToast({ title: '行程已删除', icon: 'none' });
@@ -342,7 +337,7 @@ Page({
       participants
     };
 
-    app.globalData.trips.push(trip);
+    store.trips.add(trip);
     this.closeAddFootprint();
     this.loadData();
     wx.showToast({ title: '足迹已添加', icon: 'none' });

@@ -1,4 +1,5 @@
 const app = getApp();
+const store = require('../../utils/store');
 
 const pinIconURI = (color) => {
   const inner = '<path d="M16 28s-8-8-8-15a8 8 0 0116 0c0 7-8 15-8 15z"/><circle cx="16" cy="13" r="3"/>';
@@ -27,7 +28,7 @@ Page({
   onShow() {
     const tab = this.getTabBar && this.getTabBar();
     if (tab) tab.setData({ selected: 2 });
-    this.loadData();
+    app.whenReady(() => this.loadData());
   },
 
   // tab 间左右滑动切换
@@ -236,9 +237,11 @@ Page({
     wx.getUserProfile({
       desc: '用于展示头像和昵称',
       success: (res) => {
-        app.globalData.user.name = res.userInfo.nickName;
-        app.globalData.user.avatar = res.userInfo.avatarUrl;
-        app.globalData.user.authorized = true;
+        store.user.update({
+          name: res.userInfo.nickName,
+          avatar: res.userInfo.avatarUrl,
+          authorized: true
+        });
         this.loadData();
       }
     });
@@ -265,7 +268,7 @@ Page({
 
   onDeleteTrip(e) {
     const id = e.detail.id;
-    app.globalData.trips = (app.globalData.trips || []).filter(t => t.id !== id && t.id != id);
+    store.trips.remove(id);
     this.closeDetail();
     this.loadData();
     wx.showToast({ title: '行程已删除', icon: 'none' });
